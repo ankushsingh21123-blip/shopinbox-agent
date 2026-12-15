@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShopInbox Agent — Syntax Hacks 2026</title>
+<meta name="description" content="AI agent inbox for small shops: classifies order/enquiry mail, drafts replies, human approves before anything sends.">
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--mut:#94a3b8;--acc:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:980px;margin:auto;padding:24px}h1{margin:0 0 4px}.mut{color:var(--mut)}
+.card{background:var(--card);border-radius:14px;padding:18px;margin:16px 0}
+button{background:var(--acc);border:0;border-radius:9px;padding:9px 16px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid #475569}button.danger{background:var(--bad);color:#fff}
+input,textarea,select{width:100%;padding:10px;border-radius:9px;border:1px solid #475569;background:#0b1220;color:var(--ink);margin:6px 0 12px}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.order{background:#14532d}.enquiry{background:#1e3a8a}.complaint{background:#7c2d12}.spam{background:#581c87}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{background:#0b1220;border-radius:12px;padding:14px}.stat b{font-size:26px;display:block}
+small{color:var(--mut)}code{background:#0b1220;padding:2px 6px;border-radius:6px}
+</style></head><body><div class="wrap">
+<h1>🛒 ShopInbox Agent</h1>
+<p class="mut">An agent with its own inbox for small shops. It classifies order / enquiry / complaint / spam mail, drafts a reply, and <b>nothing sends until the owner approves</b>. Built fresh during Syntax Hacks 2026.</p>
+
+<section id="login" class="card">
+<h2>Owner sign-in</h2>
+<p class="mut">Demo gate for judges (any name + 4+ character PIN, stored only in your browser). Production path: SSOJet / Supabase Auth — see README security notes.</p>
+<label>Shop name<input id="shop" value="Sharma Kirana"></label>
+<label>Owner name<input id="owner" placeholder="e.g. Ankush"></label>
+<label>PIN<input id="pin" type="password" placeholder="••••"></label>
+<button id="signin">Sign in</button> <span id="loginErr" class="mut"></span>
+</section>
+
+<main id="app" hidden>
+<div class="card"><div class="row"><div class="grow"><b id="hello"></b><br><small>Agent inbox: <code>orders@shopinbox.agent</code> (Agentboxd-ready webhook adapter in <code>src/agent.js</code>)</small></div>
+<button class="ghost" id="seed">Load sample mail</button><button class="ghost" id="signout">Sign out</button></div></div>
+
+<div class="stats" id="stats"></div>
+
+<section class="card"><h2>Simulate incoming email</h2>
+<label>From<input id="from" value="priya@example.com"></label>
+<label>Message<textarea id="body" rows="3">Hi, order please: 2 kg atta and 1 litre milk, deliver by 7pm</textarea></label>
+<button id="ingest">Agent: classify + draft</button></section>
+
+<section class="card"><h2>Approval queue</h2><div id="queue"><p class="mut">No pending drafts. Load sample mail or simulate one above.</p></div></section>
+<section class="card"><h2>Audit log</h2><div id="audit" class="mut">—</div></section>
+</main>
+<p class="mut"><small>Hackathon build. Sample messages are clearly-labelled demo data — no real customers, orders, or revenue. AI tools disclosed in README.</small></p>
+</div>
+<script type="module">
+import { createQueue, classify } from "./src/agent.js";
+const q = createQueue(); let shop = "our shop", counts = {approved:0,rejected:0,archived:0};
+const $ = id => document.getElementById(id);
+const SAMPLES = [
+ {id:"s1",from:"priya@example.com",subject:"Order",body:"Order please: 2 kg atta and 1 litre milk, deliver by 7pm"},
+ {id:"s2",from:"rahul@example.com",subject:"Price?",body:"Bhaiya, mustard oil price kitna hai? Available hai kya?"},
+ {id:"s3",from:"meera@example.com",subject:"Damaged packet",body:"The rice packet was damaged and stale. I want a refund please."},
+ {id:"s4",from:"promo@spam.example",subject:"You won",body:"Lottery winner! Click here to claim your free iPhone"},
+];
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function render(){
+  const pending=q.list();
+  $("stats").innerHTML=[["Pending approval",pending.length],["Approved",counts.approved],["Rejected",counts.rejected],["Spam archived",counts.archived]]
+    .map(([k,v])=>`<div class="stat"><b>${v}</b>${k}</div>`).join("");
+  $("queue").innerHTML = pending.length ? pending.map(e=>`
+   <div class="card" style="background:#0b1220">
+    <span class="badge ${e.category}">${e.category}</span> <small>${esc(e.message.from)} · confidence ${classify(e.message.body).confidence}</small>
+    <p>“${esc(e.message.body)}”</p>
+    <label>Draft reply (editable)<textarea id="d-${e.id}" rows="3">${esc(e.draft)}</textarea></label>
+    <div class="row"><button data-approve="${e.id}">✓ Approve &amp; send</button>
+    <button class="danger" data-reject="${e.id}">Reject</button></div></div>`).join("")
+   : '<p class="mut">Queue clear 🎉</p>';
+  $("audit").innerHTML = q.audit().map(a=>`${a.at.slice(11,19)} — ${a.event} ${a.id} ${a.category||""}`).join("<br>") || "—";
+  document.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>{q.approve(b.dataset.approve,$("d-"+b.dataset.approve).value);counts.approved++;render();});
+  document.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>{q.reject(b.dataset.reject);counts.rejected++;render();});
+}
+function ingest(m){const e=q.ingest(m,shop); if(e.status==="archived")counts.archived++; render();}
+$("signin").onclick=()=>{ if(!$("owner").value.trim()||$("pin").value.length<4){$("loginErr").textContent="Enter owner name + 4+ character PIN.";return;}
+  shop=$("shop").value.trim()||shop; $("hello").textContent=`${shop} — signed in as ${$("owner").value.trim()}`;
+  $("login").hidden=true; $("app").hidden=false; render(); };
+$("signout").onclick=()=>location.reload();
+$("seed").onclick=()=>SAMPLES.forEach(ingest);
+$("ingest").onclick=()=>ingest({id:"m"+Date.now(),from:$("from").value,subject:"",body:$("body").value});
+</script></body></html>
