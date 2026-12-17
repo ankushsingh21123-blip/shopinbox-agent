@@ -1,10 +1,12 @@
-# 3-minute demo script (CleanShot X track)
-0:00 Problem: "A kirana owner gets 50 messages a day. Orders get buried, replies go late, customers leave."
-0:25 Sign in as owner → dashboard. Point at agent inbox address.
-0:45 Load sample mail: order (Hinglish), price enquiry, complaint, spam.
-1:15 Show badges + confidence; spam auto-archived, never drafted.
-1:40 Open order draft: items extracted (2 kg atta, 1 litre milk). Edit one line live.
-2:05 Approve & send → stats + audit log update. "Nothing sends without the owner."
-2:30 Reject the complaint draft to show control; re-draft note.
-2:45 Close: Agentboxd inbox adapter, SSOJet production auth path, $0 stack, built solo during Syntax Hacks.
-Record ≤3:00, 1080p, captions on. Upload unlisted/public YouTube, link on Devpost.
+# Three-minute practice walkthrough
+
+Use fictional messages and a made-up PIN.
+
+- **0:00** Show a shop order, a price question and a complaint competing for attention.
+- **0:25** Enter the practice inbox. Explain that everything stays in the tab.
+- **0:45** Load sample mail. Point out three drafts and one archived spam example.
+- **1:15** Review the keyword matches and extracted order items. Explain that keyword rules can misread mixed intent.
+- **1:40** Edit the price enquiry, approve the order, then return to the enquiry. Show the saved edit.
+- **2:05** Clear the enquiry text. Approval now requires a nonblank reply. Restore the text and approve.
+- **2:30** Reject the complaint draft. Open Approved replies and the UTC audit log. Confirm no email was sent.
+- **2:45** Show the inbound payload adapter. Explain that live delivery, authentication and persistence are future work.

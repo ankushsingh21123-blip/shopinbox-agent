@@ -1,82 +1,99 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShopInbox Agent — Syntax Hacks 2026</title>
-<meta name="description" content="AI agent inbox for small shops: classifies order/enquiry mail, drafts replies, human approves before anything sends.">
-<style>
-:root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--mut:#94a3b8;--acc:#22c55e;--warn:#f59e0b;--bad:#ef4444}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-.wrap{max-width:980px;margin:auto;padding:24px}h1{margin:0 0 4px}.mut{color:var(--mut)}
-.card{background:var(--card);border-radius:14px;padding:18px;margin:16px 0}
-button{background:var(--acc);border:0;border-radius:9px;padding:9px 16px;font-weight:700;cursor:pointer}
-button.ghost{background:transparent;color:var(--ink);border:1px solid #475569}button.danger{background:var(--bad);color:#fff}
-input,textarea,select{width:100%;padding:10px;border-radius:9px;border:1px solid #475569;background:#0b1220;color:var(--ink);margin:6px 0 12px}
-.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}
-.order{background:#14532d}.enquiry{background:#1e3a8a}.complaint{background:#7c2d12}.spam{background:#581c87}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
-.stat{background:#0b1220;border-radius:12px;padding:14px}.stat b{font-size:26px;display:block}
-small{color:var(--mut)}code{background:#0b1220;padding:2px 6px;border-radius:6px}
-</style></head><body><div class="wrap">
-<h1>🛒 ShopInbox Agent</h1>
-<p class="mut">An agent with its own inbox for small shops. It classifies order / enquiry / complaint / spam mail, drafts a reply, and <b>nothing sends until the owner approves</b>. Built fresh during Syntax Hacks 2026.</p>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ShopInbox Agent · Demo inbox</title>
+  <meta name="description" content="Try a local shop inbox with English and Hinglish sorting, editable replies and a practice approval queue. No emails are sent.">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; font: 1rem/1.5 system-ui,sans-serif; background: #0f172a; color: #edf3ff; overflow-wrap: anywhere }
+    .wrap { max-width: 980px; margin: auto; padding: clamp(1rem,4vw,2.5rem) }
+    h1,h2,p { margin: 0 0 .7rem }
+    h1 { letter-spacing: -.045em; line-height: 1.15 }
+    h2 { font-size: 1.2rem }
+    small,.mut { color: #b7c5dc }
+    .card { background: #1e293b; border-radius: 14px; padding: 1.15rem; margin: 1rem 0 }
+    #login { max-width: 34rem }
+    button { background: #4ade80; color: #062d1e; border: 0; border-radius: 9px; padding: .65rem 1rem; font: inherit; font-weight: 650; cursor: pointer; min-height: 44px }
+    button:hover { filter: brightness(1.15) }
+    button.ghost { background: #27374f; color: white; border: 1px solid #657994 }
+    button.danger { background: #813342; color: white }
+    button:disabled { background: #42526a; color: #dae1ed; cursor: not-allowed }
+    :focus-visible { outline: 3px solid #ffd574; outline-offset: 3px }
+    input,textarea { width: 100%; display: block; font: inherit; padding: .7rem; border-radius: 9px; border: 1px solid #657994; background: #0b1220; color: white; margin: .35rem 0 .85rem }
+    textarea { resize: vertical }
+    .badge { display: inline-block; padding: .2rem .7rem; border-radius: 99px; font-size: .85rem; font-weight: 700 }
+    .order { background: #14532d }
+    .enquiry { background: #1e3a8a }
+    .complaint { background: #7c2d12 }
+    .row { display: flex; gap: .65rem; flex-wrap: wrap; align-items: center }
+    .grow { flex: 1 1 14rem; min-width: 0 }
+    .stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .65rem }
+    .stat { background: #18263c; border-radius: .8rem; padding: .85rem; font-size: .9rem; color: #c8d7ef }
+    .stat b { font-size: 1.5rem; display: block; color: white }
+    article { background: #0b1528; border-radius: .75rem; padding: .95rem; margin-top: .85rem }
+    article p { margin: .8rem 0; white-space: pre-wrap }
+    summary { cursor: pointer; font-weight: 650; padding: .4rem 0 }
+    #audit { padding-left: 1.3rem; font-variant-numeric: tabular-nums }
+    #notice { color: #95f0bd; min-height: 1.5em }
+    a { color: #95f0bd }
+    #app { scroll-margin-top: 1rem }
+    @media(max-width: 620px) {
+      .stats { grid-template-columns: repeat(2,minmax(0,1fr)) }
+      .card { padding: .85rem }
+      article { padding: .7rem }
+      article textarea { min-height: 12rem }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>ShopInbox Agent</h1>
+    <p class="mut">Sort shop messages, check a draft and approve the wording. This demo runs in your browser. <strong>No email is sent.</strong></p>
+    <form id="login" class="card" autocomplete="off">
+      <h2>Owner sign-in</h2>
+      <p class="mut">Use a fictional name and a made-up PIN of four or more characters. This is a practice screen. Reloading clears the session.</p>
+      <label>Shop name<input id="shop" value="Sample Kirana"></label>
+      <label>Owner name<input id="owner" placeholder="e.g. Demo owner" required></label>
+      <label>Demo PIN<input id="pin" type="password" autocomplete="new-password" minlength="4" required></label>
+      <button id="signin">Sign in</button>
+      <span id="loginErr" role="alert"></span>
+    </form>
 
-<section id="login" class="card">
-<h2>Owner sign-in</h2>
-<p class="mut">Demo gate for judges (any name + 4+ character PIN, stored only in your browser). Production path: SSOJet / Supabase Auth — see README security notes.</p>
-<label>Shop name<input id="shop" value="Sharma Kirana"></label>
-<label>Owner name<input id="owner" placeholder="e.g. Ankush"></label>
-<label>PIN<input id="pin" type="password" placeholder="••••"></label>
-<button id="signin">Sign in</button> <span id="loginErr" class="mut"></span>
-</section>
-
-<main id="app" hidden>
-<div class="card"><div class="row"><div class="grow"><b id="hello"></b><br><small>Agent inbox: <code>orders@shopinbox.agent</code> (Agentboxd-ready webhook adapter in <code>src/agent.js</code>)</small></div>
-<button class="ghost" id="seed">Load sample mail</button><button class="ghost" id="signout">Sign out</button></div></div>
-
-<div class="stats" id="stats"></div>
-
-<section class="card"><h2>Simulate incoming email</h2>
-<label>From<input id="from" value="priya@example.com"></label>
-<label>Message<textarea id="body" rows="3">Hi, order please: 2 kg atta and 1 litre milk, deliver by 7pm</textarea></label>
-<button id="ingest">Agent: classify + draft</button></section>
-
-<section class="card"><h2>Approval queue</h2><div id="queue"><p class="mut">No pending drafts. Load sample mail or simulate one above.</p></div></section>
-<section class="card"><h2>Audit log</h2><div id="audit" class="mut">—</div></section>
-</main>
-<p class="mut"><small>Hackathon build. Sample messages are clearly-labelled demo data — no real customers, orders, or revenue. AI tools disclosed in README.</small></p>
-</div>
-<script type="module">
-import { createQueue, classify } from "./src/agent.js";
-const q = createQueue(); let shop = "our shop", counts = {approved:0,rejected:0,archived:0};
-const $ = id => document.getElementById(id);
-const SAMPLES = [
- {id:"s1",from:"priya@example.com",subject:"Order",body:"Order please: 2 kg atta and 1 litre milk, deliver by 7pm"},
- {id:"s2",from:"rahul@example.com",subject:"Price?",body:"Bhaiya, mustard oil price kitna hai? Available hai kya?"},
- {id:"s3",from:"meera@example.com",subject:"Damaged packet",body:"The rice packet was damaged and stale. I want a refund please."},
- {id:"s4",from:"promo@spam.example",subject:"You won",body:"Lottery winner! Click here to claim your free iPhone"},
-];
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function render(){
-  const pending=q.list();
-  $("stats").innerHTML=[["Pending approval",pending.length],["Approved",counts.approved],["Rejected",counts.rejected],["Spam archived",counts.archived]]
-    .map(([k,v])=>`<div class="stat"><b>${v}</b>${k}</div>`).join("");
-  $("queue").innerHTML = pending.length ? pending.map(e=>`
-   <div class="card" style="background:#0b1220">
-    <span class="badge ${e.category}">${e.category}</span> <small>${esc(e.message.from)} · confidence ${classify(e.message.body).confidence}</small>
-    <p>“${esc(e.message.body)}”</p>
-    <label>Draft reply (editable)<textarea id="d-${e.id}" rows="3">${esc(e.draft)}</textarea></label>
-    <div class="row"><button data-approve="${e.id}">✓ Approve &amp; send</button>
-    <button class="danger" data-reject="${e.id}">Reject</button></div></div>`).join("")
-   : '<p class="mut">Queue clear 🎉</p>';
-  $("audit").innerHTML = q.audit().map(a=>`${a.at.slice(11,19)} — ${a.event} ${a.id} ${a.category||""}`).join("<br>") || "—";
-  document.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>{q.approve(b.dataset.approve,$("d-"+b.dataset.approve).value);counts.approved++;render();});
-  document.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>{q.reject(b.dataset.reject);counts.rejected++;render();});
-}
-function ingest(m){const e=q.ingest(m,shop); if(e.status==="archived")counts.archived++; render();}
-$("signin").onclick=()=>{ if(!$("owner").value.trim()||$("pin").value.length<4){$("loginErr").textContent="Enter owner name + 4+ character PIN.";return;}
-  shop=$("shop").value.trim()||shop; $("hello").textContent=`${shop} — signed in as ${$("owner").value.trim()}`;
-  $("login").hidden=true; $("app").hidden=false; render(); };
-$("signout").onclick=()=>location.reload();
-$("seed").onclick=()=>SAMPLES.forEach(ingest);
-$("ingest").onclick=()=>ingest({id:"m"+Date.now(),from:$("from").value,subject:"",body:$("body").value});
-</script></body></html>
+    <main id="app" hidden>
+      <div class="card row">
+        <div class="grow"><b id="hello"></b><br><small>Practice inbox · Session only</small></div>
+        <button class="ghost" id="seed">Load sample mail</button>
+        <button class="ghost" id="signout">Sign out</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <section class="card">
+        <h2>Simulate incoming email</h2>
+        <form id="simulate" autocomplete="off">
+          <label>From<input id="from" value="priya@example.com" required></label>
+          <label>Message<textarea id="body" rows="2" required>Hi, order please: 2 kg atta and 1 litre milk, deliver by 7pm</textarea></label>
+          <button id="ingest">Classify and draft</button>
+        </form>
+      </section>
+      <p role="status" id="notice"></p>
+      <section class="card">
+        <h2 id="queueTitle" tabindex="-1">Approval queue</h2>
+        <p class="mut">Review each suggestion. Edits stay in this tab until you reload or sign out. <a href="#approvedTitle">View approved replies</a></p>
+        <div id="queue"></div>
+      </section>
+      <section class="card">
+        <h2 id="approvedTitle" tabindex="-1">Approved replies</h2>
+        <p class="mut">Final text for reference. No delivery is scheduled.</p>
+        <div id="approved"></div>
+      </section>
+      <details class="card">
+        <summary>Audit log · UTC</summary>
+        <ol id="audit" class="mut"></ol>
+      </details>
+    </main>
+    <small>Syntax Hacks 2026 · Fictional examples only. Sorting uses keyword rules.</small>
+  </div>
+  <script type="module" src="./src/dashboard.js"></script>
+</body>
+</html>

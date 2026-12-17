@@ -40,3 +40,52 @@ test("reject path", () => {
   assert.equal(q.reject("m2").status, "rejected");
   assert.equal(q.list().length, 0);
 });
+
+test("edits survive other approvals, rejections and redelivery", () => {
+  const q = createQueue();
+  const msg = {id: "a", from: "a@example.org", body: "price of milk?"};
+  q.ingest(msg);
+  q.edit("a", "I will check.");
+  q.ingest({...msg, id:"b"});
+  q.approve("b");
+  q.ingest({...msg, id:"c"});
+  q.reject("c");
+  q.ingest({...msg});
+  assert.equal(q.list()[0].draft, "I will check.");
+  assert.equal(q.approve("a").draft, "I will check.");
+  assert.throws(() => q.edit("a", "change"), /not pending/);
+  assert.equal(q.list("approved").length, 2);
+});
+
+test("an empty edit is preserved but cannot be approved", () => {
+  const q = createQueue();
+  q.ingest({id:1, body:"order 1 kg dal"});
+  assert.throws(() => q.approve(1, ""), /empty reply/);
+  q.edit(1, "   ");
+  assert.throws(() => q.approve(1), /empty reply/);
+  assert.equal(q.list()[0].draft, "   ");
+  assert.equal(q.audit().length, 1);
+  assert.equal(q.approve(1, "Thanks!").draft, "Thanks!");
+});
+
+test("replaying IDs cannot reopen terminal messages or inflate counts", () => {
+  const q = createQueue();
+  const rows = [{id:"1",body:"order milk"},{id:"2",body:"price?"},{id:"3",body:"lottery winner"}];
+  rows.forEach(row => q.ingest(row));
+  q.approve("1");
+  q.reject("2");
+  rows.forEach(row => q.ingest({...row}));
+  assert.deepEqual(["pending","approved","rejected","archived"].map(s => q.list(s).length), [0,1,1,1]);
+  assert.equal(q.audit().length, 5);
+  assert.throws(() => q.approve("3"), /not pending/);
+});
+
+test("invalid or conflicting messages cannot replace the original", () => {
+  const q = createQueue();
+  assert.throws(() => q.ingest({body:"hi"}), /ID required/);
+  assert.throws(() => q.ingest({id:"x",body:" "}), /body required/);
+  q.ingest({id:"x",body:"price?"});
+  assert.throws(() => q.ingest({id:"x",body:"order now"}), /conflicting/);
+  assert.equal(q.list()[0].message.body, "price?");
+  assert.equal(q.audit().length, 1);
+});

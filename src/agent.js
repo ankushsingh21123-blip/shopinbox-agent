@@ -44,7 +44,7 @@ export function draftReply(message, shopName = "our shop") {
 }
 
 // Agentboxd-ready adapter: normalises an inbound-email webhook payload into our
-// message shape. Live sending stays behind the approval queue + his API key.
+// message shape. The demo never sends email.
 export function fromAgentboxdWebhook(payload = {}) {
   const d = payload.data || payload;
   return {
@@ -61,35 +61,56 @@ function cryptoRandomId() {
   return "msg-" + Math.random().toString(36).slice(2, 10);
 }
 
+
 export function createQueue() {
-  const pending = new Map();
+  // One record per inbound ID, including terminal states. Webhook redelivery
+  // must not restore a rejected draft or replace edits still under review.
+  const records = new Map();
   const audit = [];
+  function pending(id) {
+    const entry = records.get(id);
+    if (entry?.status !== "pending") throw new Error("not pending: " + id);
+    return entry;
+  }
+  function finish(entry, status) {
+    entry.status = status;
+    audit.push({ at: new Date().toISOString(), event: status, id: entry.id });
+    return entry;
+  }
   return {
     ingest(message, shopName) {
+      const id = message.id;
+      if (!Number.isSafeInteger(id) && (typeof id !== "string" || !id.trim())) throw new Error("message ID required");
+      const existing = records.get(id);
+      if (existing) {
+        if (["from", "subject", "body"].some(key => existing.message[key] !== message[key])) {
+          throw new Error("conflicting message ID: " + id);
+        }
+        return existing;
+      }
+      if (!String(message.body ?? "").trim()) throw new Error("message body required");
       const result = draftReply(message, shopName);
-      const entry = { id: message.id, message, ...result, status: result.action === "archive" ? "archived" : "pending" };
-      if (entry.status === "pending") pending.set(entry.id, entry);
-      audit.push({ at: new Date().toISOString(), event: "ingested", id: entry.id, category: entry.category });
+      const status = result.action === "archive" ? "archived" : "pending";
+      const entry = { id, message: { ...message }, ...result, status };
+      records.set(id, entry);
+      audit.push({ at: new Date().toISOString(), event: "ingested", id, category: entry.category });
       return entry;
+    },
+    edit(id, value) {
+      if (typeof value !== "string") throw new Error("draft text required");
+      pending(id).draft = value;
     },
     approve(id, editedDraft) {
-      const entry = pending.get(id);
-      if (!entry) throw new Error("not pending: " + id);
-      pending.delete(id);
-      entry.status = "approved";
-      if (editedDraft) entry.draft = editedDraft;
-      audit.push({ at: new Date().toISOString(), event: "approved", id });
-      return entry; // caller sends via Agentboxd only after this returns
+      const entry = pending(id);
+      const draft = editedDraft === undefined ? entry.draft : editedDraft;
+      if (typeof draft !== "string" || !draft.trim()) throw new Error("empty reply");
+      entry.draft = draft;
+      return finish(entry, "approved");
     },
     reject(id) {
-      const entry = pending.get(id);
-      if (!entry) throw new Error("not pending: " + id);
-      pending.delete(id);
-      entry.status = "rejected";
-      audit.push({ at: new Date().toISOString(), event: "rejected", id });
-      return entry;
+      return finish(pending(id), "rejected");
     },
-    list: () => [...pending.values()],
+    list: (status = "pending") => [...records.values()].filter(e => e.status === status),
     audit: () => [...audit],
   };
 }

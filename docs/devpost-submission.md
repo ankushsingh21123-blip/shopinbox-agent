@@ -5,24 +5,13 @@ Live: https://ankushsingh21123-blip.github.io/shopinbox-agent/
 Code: https://github.com/ankushsingh21123-blip/shopinbox-agent
 Video: TODO record per docs/demo-script.md (≤3 min)
 
-## Description draft
-Small shops lose orders in messy inboxes. ShopInbox Agent gives a shop an AI
-agent with its own email inbox (Agentboxd-ready): it classifies incoming mail
-as order/enquiry/complaint/spam — including Hinglish — extracts order items,
-drafts a reply, and queues it for one-tap owner approval. Nothing sends
-without a human. Spam is auto-archived, every action is audit-logged, and the
-owner signs in behind a login gate (SSOJet/Supabase Auth is the production
-path). Built fresh, solo, during Syntax Hacks 2026 on a $0 stack (GitHub
-Pages, zero runtime dependencies, unit-tested core logic). Sample data in the
-demo is labelled; no real customers or revenue claimed. AI coding assistant
-disclosed in README.
+## Demo scope
 
-## Tracks to tick
-- Best Agent-Powered App (Agentboxd) ✔ core
-- Best Login or Security (SSOJet) ✔ login gate + approval + audit
-- Best Demo Video (CleanShot X) ✔ after recording
-- Best Use of Adaption — only if genuinely used later; do not tick otherwise
-- Grand prizes / CodeCrafters: automatic
+This local practice inbox groups fictional messages using keyword rules, extracts order items and drafts replies. The owner reviews each suggestion. Approvals, rejections and archived spam are counted in memory. No email is sent. The demo has an inbound payload adapter and a practice sign-in screen. It has no live mailbox or production authentication.
+
+## Candidate tracks
+
+Verify the event requirements and actual integrations before selecting any track. Agentboxd, SSOJet and CleanShot X are possible next steps.
 
 ## Checklist
 - [ ] Devpost sign-in (Ankush tap) + verify participant status
